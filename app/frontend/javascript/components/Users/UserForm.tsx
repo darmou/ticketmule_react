@@ -9,6 +9,7 @@ import {
     MIN_PASSWORD_LEN,
     Row,
     StyledForm,
+    StyledInput,
     StyledLabel,
     StyledRow
 } from "../ComponentLibrary/FormComponentsStyled";
@@ -178,11 +179,13 @@ const StyledFormAdmin = styled.form`
     }
 `;
 
-const FormInput = styled.input`
+const FormInput = styled(StyledInput)`
+    box-sizing: border-box;
 `;
 
-const UserStyledLabel = styled(StyledLabel)`;
-    width: 123px !important;
+const StyledSelect = styled.select`
+    width: 76%;
+    box-sizing: border-box;
 `;
 
 interface Props {
@@ -205,7 +208,7 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
     };
     const Form = (isAdminForm) ? StyledFormAdmin : StyledForm;
     const FormRow = (isAdminForm) ? StyledRow : Row;
-    const FormLabel = (isAdminForm) ? Label : UserStyledLabel;
+    const FormLabel = (isAdminForm) ? Label : StyledLabel;
 
     return(<Form acceptCharset="UTF-8" onSubmit={handleSubmit(onSubmit.bind(this))}>
         <FormRow>
@@ -229,7 +232,7 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
         </FormRow>
         <FormRow>
             <FormLabel>Time zone:</FormLabel>
-            <select  name="time_zone" {...register("time_zone", {required: true})}
+            <StyledSelect  name="time_zone" {...register("time_zone", {required: true})}
                      defaultValue={(isAdminForm) ? "Central Time (US & Canada)" : (aUser && aUser.time_zone) ? aUser.time_zone : null}
             >
                 <option  value=""/>
@@ -240,7 +243,7 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
                                      value={timeZone.value}>{timeZone.display}</option>);
                 })
                 }
-            </select>
+            </StyledSelect>
             { (errors.time_zone) && <Row><StyledLabel>&nbsp;</StyledLabel><Error>TimeZone is required</Error></Row> }
         </FormRow>
         <FormRow>

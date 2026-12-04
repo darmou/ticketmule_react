@@ -58,7 +58,8 @@ export const ResourceItem = styled.div`
 const ResourceStyled = styled(ResourceWrapperStyled)`
     float: left;
     margin: 15px 0 60px 15px;
-    width: calc(72% - 3em);
+    width: 72%;
+    box-sizing: border-box;
     min-height: 100%;
 `;
 
@@ -66,6 +67,7 @@ export const AResourceStyled = styled(ResourceStyled)`
     
     table {
         border-top: 1px solid #ccc;
+        width: 100%;
      }
 
     tr {

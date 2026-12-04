@@ -14,17 +14,10 @@ const Dashboard = () => {
     );
 };
 
-export const leftColumn = `
-    float: left;
-    margin: 0 1% 0 0;
-`;
-
 const MainStyled = styled.div`
     overflow: hidden;
     width: 100%;
-    min-width: 860px;
     margin: 0 auto 20px;
-    ${leftColumn}
 `;
 
 export default Dashboard;

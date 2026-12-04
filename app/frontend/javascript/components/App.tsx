@@ -160,6 +160,7 @@ const RightColumnStyled = styled.div`
     padding: 15px 15px 15px 0;
     float: right;
     width: 25%;
+    box-sizing: border-box;
 `;
 
 BaseApp.propTypes = {
