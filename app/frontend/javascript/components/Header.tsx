@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import Menu from "./Menu";
 import { TicketContext } from "../application";
 import HeadBackground from "../images/head-bg.gif";
-import UserStore from "../actions/userStore";
+import useSignOut from "../hooks/useSignOut";
 
 const menuItems = [
   { id: 0, path: "/", text: "Dashboard" },
@@ -14,17 +14,19 @@ const menuItems = [
 ];
 
 const Header = () => {
-  const { dispatch, state } = useContext(TicketContext);
+  const { state } = useContext(TicketContext);
   const { user } = state;
 
   const fullMenusItems = (user && user.admin) ? [...menuItems, { id: 4, path: "/admin", text: "Admin" }] : menuItems;
   const navigate = useNavigate();
+  const signOut = useSignOut();
 
   const signedIn = (state.user) ? (<div><StatusStyled>Signed in as&nbsp;
           <a href="/users/1">{state.user.username}</a>
-          &nbsp;&nbsp;|&nbsp;&nbsp;<Link to="/" onClick={async () => {
+          &nbsp;&nbsp;|&nbsp;&nbsp;<Link to="/" onClick={async (event) => {
+            event.preventDefault();
             if (window.confirm("Really sign out?")) {
-                dispatch({action_fn: UserStore.setUser, user: null});
+                await signOut();
             }
           }
       }>Sign out</Link></StatusStyled>
@@ -82,4 +84,3 @@ const StatusStyled = styled.p`
 `;
 
 export default Header;
-

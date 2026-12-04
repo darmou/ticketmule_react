@@ -5,13 +5,11 @@ import SecondaryButton from "../ComponentLibrary/SecondaryButton";
 import { useForm } from "react-hook-form";
 import {
     Error,
-    Label,
     MIN_PASSWORD_LEN,
     Row,
     StyledForm,
     StyledInput,
     StyledLabel,
-    StyledRow
 } from "../ComponentLibrary/FormComponentsStyled";
 import { onSubmitForm } from "../../utils/displayUtils";
 import { RESOURCE_TYPES, User } from "../../types/types";
@@ -168,7 +166,13 @@ export const timeZones: TimeZone[] = [
 ];
 
 const StyledFormAdmin = styled.form`
+    width: 100%;
+    font: 12px Verdana,sans-serif;
+
     input, select {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
         padding: 4px;
         background: #fff;
         border: 1px solid #ccc;
@@ -176,6 +180,50 @@ const StyledFormAdmin = styled.form`
         border-radius: 3px;
         -moz-border-radius: 3px;
         -webkit-border-radius: 3px;
+    }
+`;
+
+const AdminRow = styled.div`
+    display: grid;
+    grid-template-columns: 140px minmax(0, 1fr);
+    align-items: start;
+    gap: 4px 10px;
+    margin-bottom: 8px;
+
+    > label {
+        text-align: right;
+        line-height: 24px;
+    }
+
+    > ${Error} {
+        grid-column: 2;
+    }
+
+    &:last-child {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 16px 0 0 150px;
+    }
+
+    &:last-child > label {
+        display: none;
+    }
+
+    @media (max-width: 700px) {
+        grid-template-columns: minmax(0, 1fr);
+
+        > label {
+            text-align: left;
+        }
+
+        > ${Error} {
+            grid-column: 1;
+        }
+
+        &:last-child {
+            margin-left: 0;
+        }
     }
 `;
 
@@ -207,32 +255,32 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
         await onSubmitForm(data, RESOURCE_TYPES.USER, formAction);
     };
     const Form = (isAdminForm) ? StyledFormAdmin : StyledForm;
-    const FormRow = (isAdminForm) ? StyledRow : Row;
-    const FormLabel = (isAdminForm) ? Label : StyledLabel;
+    const FormRow = (isAdminForm) ? AdminRow : Row;
+    const FormLabel = (isAdminForm) ? 'label' : StyledLabel;
 
-    return(<Form acceptCharset="UTF-8" onSubmit={handleSubmit(onSubmit.bind(this))}>
+    return(<Form acceptCharset="UTF-8" onSubmit={handleSubmit(onSubmit.bind(this))} data-testid="user-form">
         <FormRow>
-            <FormLabel>Username:</FormLabel>
-            <FormInput name="username" {...register("username", {required: true})}
+            <FormLabel htmlFor="user-username">Username:</FormLabel>
+            <FormInput id="user-username" name="username" {...register("username", {required: true})}
                          size="30"
                          defaultValue={(aUser) ? aUser.username : ""} type="text"/>
             {(errors.username) && <>{(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}<Error>Username is required</Error></>}
         </FormRow>
         <FormRow>
-            <FormLabel>First name:</FormLabel>
-            <FormInput size="30" name="first_name" {...register("first_name", {required: true})}
+            <FormLabel htmlFor="user-first-name">First name:</FormLabel>
+            <FormInput id="user-first-name" size="30" name="first_name" {...register("first_name", {required: true})}
                          defaultValue={(aUser) ? aUser.first_name : ""} type="text"/>
             {(errors.first_name) && <>{(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}<Error>First name is required</Error></>}
         </FormRow>
         <FormRow>
-            <FormLabel>Last name:</FormLabel>
-            <FormInput size="30" name="last_name" {...register("last_name", {required: true})}
+            <FormLabel htmlFor="user-last-name">Last name:</FormLabel>
+            <FormInput id="user-last-name" size="30" name="last_name" {...register("last_name", {required: true})}
                          defaultValue={(aUser) ? aUser.last_name : ""} type="text"/>
             {(errors.last_name) && <>{(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}<Error>Last name is required</Error></>}
         </FormRow>
         <FormRow>
-            <FormLabel>Time zone:</FormLabel>
-            <StyledSelect  name="time_zone" {...register("time_zone", {required: true})}
+            <FormLabel htmlFor="user-time-zone">Time zone:</FormLabel>
+            <StyledSelect id="user-time-zone" name="time_zone" {...register("time_zone", {required: true})}
                      defaultValue={(isAdminForm) ? "Central Time (US & Canada)" : (aUser && aUser.time_zone) ? aUser.time_zone : null}
             >
                 <option  value=""/>
@@ -244,11 +292,12 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
                 })
                 }
             </StyledSelect>
-            { (errors.time_zone) && <Row><StyledLabel>&nbsp;</StyledLabel><Error>TimeZone is required</Error></Row> }
+            { (errors.time_zone) && (isAdminForm ? <Error>TimeZone is required</Error>
+                : <Row><StyledLabel>&nbsp;</StyledLabel><Error>TimeZone is required</Error></Row>) }
         </FormRow>
         <FormRow>
-            <FormLabel>Email:</FormLabel>
-            <FormInput size="30" name="email"
+            <FormLabel htmlFor="user-email">Email:</FormLabel>
+            <FormInput id="user-email" size="30" name="email"
                          onChange={() => {clearErrors("email"); clearErrors("confirm_email");}}
                          {...register("email", {
                 required: true,
@@ -263,8 +312,8 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
             <>{(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}<Error>Email and Confirm Email must be the same</Error></> }
         </FormRow>
         <FormRow>
-            <FormLabel>Confirm Email:</FormLabel>
-            <FormInput size="30" name="confirm_email"
+            <FormLabel htmlFor="user-confirm-email">Confirm Email:</FormLabel>
+            <FormInput id="user-confirm-email" size="30" name="confirm_email"
                  onChange={() => {clearErrors("email"); clearErrors("confirm_email");}}
                          {...register("confirm_email", {
                 required: true,
@@ -280,8 +329,8 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
             <>{(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}<Error>Email and Confirm Email must be the same</Error></> }
         </FormRow>
         <FormRow>
-            <FormLabel>{(!isAdminForm) ? "Change " : ""}Password:</FormLabel>
-            <FormInput size="30" name="password"
+            <FormLabel htmlFor="user-password">{(!isAdminForm) ? "Change " : ""}Password:</FormLabel>
+            <FormInput id="user-password" size="30" name="password"
 
                          onChange={() => {clearErrors("password"); clearErrors("confirm_password");}}
                          {...register("password", {
@@ -298,8 +347,8 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
             <>{(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}<Error>Password and Confirm Password must be the same</Error></> }
         </FormRow>
         <FormRow>
-            <FormLabel>Confirm Password:</FormLabel>
-            <FormInput size="30" name="confirm_password"
+            <FormLabel htmlFor="user-confirm-password">Confirm Password:</FormLabel>
+            <FormInput id="user-confirm-password" size="30" name="confirm_password"
                          onChange={() => {clearErrors("password"); clearErrors("confirm_password");}}
                          {...register("confirm_password", {
                              required: isAdminForm,
@@ -308,7 +357,7 @@ const UserForm = ({formAction, slug, aUser, isAdminForm = false}: Props) => {
             })} defaultValue="" type="password"/>
             { (errors.confirm_password && errors.confirm_password.type === "minLength") &&
             <>
-                <StyledLabel>&nbsp;</StyledLabel>
+                {(!isAdminForm) && <StyledLabel>&nbsp;</StyledLabel>}
                 <Error>Confirm Password should be minimum of {MIN_PASSWORD_LEN} characters</Error>
             </> }
             { (errors.confirm_password && errors.confirm_password.type !== "required") &&

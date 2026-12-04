@@ -38,17 +38,6 @@ const Pagination = React.memo(({previousText, nextText, resourceType}: Props) =>
     const { currentPage, lastPage, resourceCount } = resourcePageInfo;
     const prevLastPage = usePrevious(lastPage);
 
-    const _currentPage = React.useRef();
-    if (_currentPage.current == null) {
-        _currentPage.current = currentPage;
-    }
-
-    React.useEffect(() => {
-        if (currentPage !== _currentPage.current && _currentPage.current != null) {
-            dispatch({action_fn: ResourceStore.setResourcePage, page: _currentPage.current, resourceType });
-        }
-    }, [_currentPage.current, currentPage]);
-
     const filterPages = (visiblePages, totalPages) => {
         return visiblePages.filter(page => page <= totalPages);
     };
@@ -72,7 +61,7 @@ const Pagination = React.memo(({previousText, nextText, resourceType}: Props) =>
     const changePage = (page) => {
         const visiblePages = getVisiblePages(page, lastPage);
         setVisiblePages(filterPages(visiblePages, lastPage));
-        _currentPage.current = page;
+        dispatch({action_fn: ResourceStore.setResourcePage, page, resourceType});
     };
 
     React.useEffect(() => {

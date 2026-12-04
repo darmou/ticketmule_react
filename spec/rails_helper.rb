@@ -54,6 +54,7 @@ RSpec.configure do |config|
 
   # start the transaction strategy as examples are run
   config.around(:each) do |example|
+    DatabaseCleaner.strategy = example.metadata[:committed_database] ? :truncation : :transaction
     DatabaseCleaner.cleaning do
       example.run
     end

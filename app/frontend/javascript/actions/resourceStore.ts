@@ -57,6 +57,7 @@ const ResourceStore = {
     setSearchString: function ({state, searchStr, resourceType}) {
         return produce(state, draftState => {
             draftState[`${resourceType}PageInfo`].searchString = searchStr;
+            draftState[`${resourceType}PageInfo`].currentPage = 1;
         });
     },
     setOptions: function ({state, options}) {

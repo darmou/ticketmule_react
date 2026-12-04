@@ -1,37 +1,50 @@
 class Api::V1::ServerSentEventsController < ApplicationController
   include ActionController::Live
 
-  # When a user or ticket changes let front end know to reload
+  POLL_INTERVAL = 2.seconds
+  RESOURCES = { ticket: Ticket, user: User, contact: Contact }.freeze
+
+  before_action :require_stream_login
+
   def watch
     response.headers['Content-Type'] = 'text/event-stream'
-    sse = SSE.new(response.stream, retry: 1000, event: "ticket")
-    last_updated = Ticket.last_updated.first()
-    user_updated = User.last_updated.first()
-    contact_updated = Contact.last_updated.first()
-    if not last_updated.nil? and recently_changed? last_updated
-      ticket_records_with_associations =
-        TicketSerializer.new(last_updated, { params: { :ticketlist => false }}).serializable_hash[:data][:attributes]
-      sse.write(ticket_records_with_associations, event: "ticket")
-    end
+    response.headers['Cache-Control'] = 'no-cache, no-transform'
+    response.headers['X-Accel-Buffering'] = 'no'
+    # Prevent Rack::ETag from buffering the never-ending response.
+    response.headers['Last-Modified'] = Time.current.httpdate
+    sse = SSE.new(response.stream, retry: 3000)
+    ActiveRecord::Base.connection_pool.release_connection
+    previous = resource_versions
+    sse.write({}, event: 'ready')
 
-    if not user_updated.nil? and recently_changed? user_updated
-      user_with_associations = UserSerializer.new(user_updated, { params: { :userlist => false } }).serializable_hash[:data][:attributes]
-      sse.write(user_with_associations, event: "user")
+    loop do
+      sleep POLL_INTERVAL
+      current = resource_versions
+      current.each do |resource, version|
+        sse.write({ changed: true }, event: resource.to_s) if version != previous[resource]
+      end
+      previous = current
+      response.stream.write(": heartbeat\n\n")
     end
-
-    if not contact_updated.nil? and recently_changed? contact_updated
-      contact_with_associations = ContactSerializer.new(contact_updated).serializable_hash[:data][:attributes]
-      sse.write(contact_with_associations, event: "contact")
-    end
+  rescue ActionController::Live::ClientDisconnected, IOError => error
+    logger.debug("SSE client disconnected: #{error.message}")
   ensure
-      sse.close
+    response.stream.close
   end
 
   private
 
-  def recently_changed? last_resource
-    last_resource.created_at > 5.seconds.ago or
-      last_resource.updated_at > 5.seconds.ago
+  def require_stream_login
+    head :unauthorized unless current_api_v1_user
   end
 
+  def resource_versions
+    ActiveRecord::Base.connection_pool.with_connection do
+      ActiveRecord::Base.uncached do
+        RESOURCES.transform_values do |model|
+          model.pick(Arel.sql('COUNT(*)'), Arel.sql('MAX(updated_at)'), Arel.sql('MAX(id)'))
+        end
+      end
+    end
+  end
 end

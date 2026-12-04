@@ -1,7 +1,9 @@
 import React, { Fragment, useContext } from "react";
+import { createPortal } from "react-dom";
 import styled from "styled-components";
 import { Controller, useForm } from "react-hook-form";
 import DatePicker from "react-datepicker";
+import { format } from "date-fns";
 import PrimaryButton from "../PrimaryButton";
 import { useLocation, useNavigate } from "react-router-dom";
 import SecondaryButton from "../ComponentLibrary/SecondaryButton";
@@ -9,11 +11,11 @@ import { FakeLink } from "../ComponentLibrary/StyledLinks";
 import { FieldStyled, Label, StyledRow } from "../ComponentLibrary/FormComponentsStyled";
 import { TicketContext } from "../../application";
 import ResourceStore from "../../actions/resourceStore";
-import { isEmpty } from "../../utils/displayUtils";
 import "react-datepicker/dist/react-datepicker.css";
 import useGetOptions from "../../hooks/useGetOptions";
 import usePrevious from "../../hooks/usePrevious";
 import { RESOURCE_TYPES } from "../../types/types";
+import { AResourceStyled } from "../ComponentLibrary/Resources";
 
 const newResource = (event, navigate, resourceType) => {
     navigate(`/${resourceType}/new`);
@@ -63,18 +65,44 @@ const OwnedBySelect = styled.select`
     width: 150px;
 `;
 
-const FilterForm = styled.form`
+const FilterForm = styled(AResourceStyled)`
+    float: none;
+    margin: 15px 0 0;
+    width: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 12px 16px;
 
-    select {
-        height: 29px;
+    h2, .filter-actions {
+        grid-column: 1 / -1;
     }
-    
-    input {
-        height: 25px;
+
+    h2 {
+        margin-bottom: 0;
     }
-    
+
     select, input {
         border: 1px solid #ccc;
+        height: 29px;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    > div {
+        min-width: 0;
+    }
+
+    .react-datepicker-wrapper, .react-datepicker__input-container {
+        display: block;
+        width: 100%;
+    }
+
+    .filter-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
     }
 `;
 
@@ -82,10 +110,38 @@ interface Props {
     loggedIn: boolean
 }
 
+interface TicketFilterValues {
+    search: {
+        title: string;
+        group_id: string;
+        contact_id: string;
+        status_id: string;
+        priority_id: string;
+        time_type_id: string;
+        owned_by: string;
+        created_at_gte: Date | null;
+        created_at_lt: Date | null;
+    };
+}
+
 const TicketControls = ({loggedIn} : Props) => {
     const { register, handleSubmit, formState: { errors } } = useForm();
     const { options } = useGetOptions(true);
-    const filterForm = useForm();
+    const filterForm = useForm<TicketFilterValues>({
+        defaultValues: {
+            search: {
+                title: "",
+                group_id: "",
+                contact_id: "",
+                status_id: "",
+                priority_id: "",
+                time_type_id: "",
+                owned_by: "",
+                created_at_gte: null,
+                created_at_lt: null,
+            },
+        },
+    });
     const { dispatch, state }  = useContext(TicketContext);
     const { user } = state;
     const [showFilterForm, setShowFilterForm] = React.useState(false);
@@ -93,21 +149,36 @@ const TicketControls = ({loggedIn} : Props) => {
     const [currentTicketId, setCurrentTicketId] = React.useState();
     const previousTIcketId = usePrevious(currentTicketId);
     const location = useLocation();
+    const filterPanel = document.getElementById("ticket-filter-panel");
 
-    const onFilterFormSubmit = (filterData) => {
-        let newFilterString = "";
-        Object.keys(filterData["search"]).forEach((filterKey) => {
-            if (isEmpty(filterData["search"][filterKey])) {
-                     delete filterData["search"][filterKey];
-            } else {
-                newFilterString = `${newFilterString}&search[${filterKey}]=${filterData["search"][filterKey]}`;
+    React.useEffect(() => {
+        setShowFilterForm(false);
+    }, [location.pathname]);
+
+    const onFilterFormSubmit = ({search}: TicketFilterValues) => {
+        filterForm.clearErrors();
+        if (search.created_at_gte && search.created_at_lt && search.created_at_gte > search.created_at_lt) {
+            filterForm.setError("search.created_at_lt", {
+                type: "validate",
+                message: "To date must be on or after From date.",
+            });
+            return;
+        }
+
+        const query = new URLSearchParams();
+        Object.entries(search).forEach(([key, value]) => {
+            if (value !== "" && value !== null) {
+                query.set(`search[${key}]`, value instanceof Date ? format(value, "yyyy-MM-dd") : value);
             }
         });
 
-        dispatch({action_fn: ResourceStore.setSearchString, searchStr: newFilterString, resourceType: RESOURCE_TYPES.TICKET});
+        const searchString = query.toString();
+        dispatch({action_fn: ResourceStore.setSearchString, searchStr: searchString ? `&${searchString}` : "",
+            resourceType: RESOURCE_TYPES.TICKET});
     };
 
     const filterTickets = (type) => {
+            setShowFilterForm(false);
             switch (type) {
                 case "my_open":
                     dispatch({action_fn: ResourceStore.setSearchString,
@@ -184,7 +255,7 @@ const TicketControls = ({loggedIn} : Props) => {
                 </p>
             </form>
 
-            {(location.pathname === "/tickets") && <>
+            {(location.pathname.replace(/\/$/, "") === "/tickets") && <>
                <h3>Filter Tickets</h3>
                 <StyledUL id="filter-links">
                     <li><FakeLink onClick={() => filterTickets("my_open")}>My Open Tickets</FakeLink>
@@ -197,18 +268,20 @@ const TicketControls = ({loggedIn} : Props) => {
                         {event.stopPropagation();setShowFilterForm(!showFilterForm);}}>Custom Filter...</FakeLink></li>
                 </StyledUL>
 
-                {(showFilterForm) && <FilterForm onSubmit={filterForm.handleSubmit(onFilterFormSubmit)} id="ticket-filter" >
+                {(showFilterForm && filterPanel) && createPortal(<FilterForm as="form"
+                    onSubmit={filterForm.handleSubmit(onFilterFormSubmit)} id="ticket-filter"
+                    aria-labelledby="ticket-filter-heading">
+                    <h2 id="ticket-filter-heading">Custom Filter</h2>
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="filter-title">Title</Label>
-                        <input {...filterForm.register} className="textfield" id="filter-title" name="search[title]" size={30}
+                        <Label as="label" htmlFor="filter-title">Title</Label>
+                        <input {...filterForm.register("search.title")} className="textfield" id="filter-title" size={30}
                                type="text"/>
                     </StyledRow>
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="search_group_id">Group</Label>
-                        <GroupSelect ref={filterForm.register}
+                        <Label as="label" htmlFor="search_group_id">Group</Label>
+                        <GroupSelect {...filterForm.register("search.group_id")}
                             className="selectbox"
-                            id="search_group_id"
-                            name="search[group_id]">
+                            id="search_group_id">
                             <option value=""/>
                             { (options && Object.prototype.hasOwnProperty.call(options, 'groups')) &&
                             options.groups.filter((group) => group.disabled_at == null).map(group => {
@@ -219,11 +292,10 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="search_contact_id">Contact</Label>
-                        <ContactSelect ref={filterForm.register}
+                        <Label as="label" htmlFor="search_contact_id">Contact</Label>
+                        <ContactSelect {...filterForm.register("search.contact_id")}
                                        className="selectbox"
-                                       id="search_contact_id"
-                                       name="search[contact_id]">
+                                       id="search_contact_id">
                             <option value=""/>
                             { (options && Object.prototype.hasOwnProperty.call(options, 'contacts')) && options.contacts.map(contact => {
                                 return (<option key={`contact_${contact.id}`} value={contact.id}>{contact.first_name} {contact.last_name}</option>);
@@ -233,11 +305,10 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="search_status_id">Status</Label>
-                        <StatusSelect ref={filterForm.register}
+                        <Label as="label" htmlFor="search_status_id">Status</Label>
+                        <StatusSelect {...filterForm.register("search.status_id")}
                                       className="selectbox"
-                                      id="search_status_id"
-                                      name="search[status_id]">
+                                      id="search_status_id">
                             <option value=""/>
                             { (options && Object.prototype.hasOwnProperty.call(options, 'statuses')) &&
                             options.statuses.filter((group) => group.disabled_at == null).map(status => {
@@ -248,11 +319,10 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="search_priority_id">Priority</Label>
-                        <PrioritySelect ref={filterForm.register}
+                        <Label as="label" htmlFor="search_priority_id">Priority</Label>
+                        <PrioritySelect {...filterForm.register("search.priority_id")}
                                         className="selectbox"
-                                        id="search_priority_id"
-                                        name="search[priority_id]">
+                                        id="search_priority_id">
                             <option value=""/>
                             { (options && Object.prototype.hasOwnProperty.call(options, 'priorities')) &&
                             options.priorities.filter((group) => group.disabled_at == null).map(priority => {
@@ -263,11 +333,10 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="search_time_type_id">Time Type</Label>
-                        <TimeTypeSelect ref={filterForm.register}
+                        <Label as="label" htmlFor="search_time_type_id">Time Type</Label>
+                        <TimeTypeSelect {...filterForm.register("search.time_type_id")}
                                         className="selectbox"
-                                        id="search_time_type_id"
-                                        name="search[time_type_id]">
+                                        id="search_time_type_id">
                             <option value=""/>
                             { (options && Object.prototype.hasOwnProperty.call(options, 'time_types')) &&
                             options.time_types.filter((group) => group.disabled_at == null).map(time_type => {
@@ -278,11 +347,10 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="search_owned_by">Owner</Label>
-                        <OwnedBySelect ref={filterForm.register}
+                        <Label as="label" htmlFor="search_owned_by">Owner</Label>
+                        <OwnedBySelect {...filterForm.register("search.owned_by")}
                                        className="selectbox"
-                                       id="search_owned_by"
-                                       name="search[owned_by]">
+                                       id="search_owned_by">
                             <option value=""/>
                             { (options && Object.prototype.hasOwnProperty.call(options, 'owners')) && options.owners.map(owner => {
                                 return (<option key={`owner_${owner.id}`} value={owner.id}>{owner.username}</option>);
@@ -292,12 +360,13 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="filter-start">From</Label>
+                        <Label as="label" htmlFor="filter-start">From</Label>
                         <Controller
-                            name="search[created_at_gte]"
+                            name="search.created_at_gte"
                             control={filterForm.control}
                             render={({ field: {value, onChange}}) => (
                                 <DatePicker
+                                    id="filter-start"
                                     selected={value}
                                     popperPlacement="top"
                                     dateFormat="yyyy-MM-dd"
@@ -308,13 +377,14 @@ const TicketControls = ({loggedIn} : Props) => {
                     </StyledRow>
 
                     <StyledRow marginBottom={3}>
-                        <Label htmlFor="filter-end">To</Label>
+                        <Label as="label" htmlFor="filter-end">To</Label>
 
                         <Controller
-                            name="search[created_at_lt]"
+                            name="search.created_at_lt"
                             control={filterForm.control}
                             render={({ field: { onChange, value } }) => (
                                 <DatePicker
+                                    id="filter-end"
                                     selected={value}
                                     popperPlacement="top"
                                     dateFormat="yyyy-MM-dd"
@@ -322,13 +392,18 @@ const TicketControls = ({loggedIn} : Props) => {
                                 />
                             )}
                         />
-
+                        {filterForm.formState.errors.search?.created_at_lt && (
+                            <InputFeedback role="alert">
+                                {filterForm.formState.errors.search.created_at_lt.message}
+                            </InputFeedback>
+                        )}
                     </StyledRow>
 
-                    <StyledRow marginBottom={3}>
-                        <SecondaryButton id="search_submit" name="commit" type="submit">Submit</SecondaryButton>&nbsp;<FakeLink onClick={filterForm.reset}>Clear Form</FakeLink>
+                    <StyledRow marginBottom={3} className="filter-actions">
+                        <SecondaryButton id="search_submit" name="commit" type="submit">Submit</SecondaryButton>
+                        <FakeLink onClick={() => filterForm.reset()}>Clear Form</FakeLink>
                     </StyledRow>
-                </FilterForm>}
+                </FilterForm>, filterPanel)}
             </>}
         </RightContainerStyled>
     </>);

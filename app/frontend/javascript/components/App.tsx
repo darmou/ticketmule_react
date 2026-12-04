@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from "react";
 import { Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import IdleTimer from "react-idle-timer";
 import styled from "styled-components";
-import { SSEProvider } from "react-hooks-sse";
 import Login from "./Login";
 import Header from "./Header";
 import Dashboard from "./Dashboard";
@@ -25,13 +24,35 @@ import AdminUsers from "./Admin/AdminUsers";
 import { TIMEOUT } from "./ComponentLibrary/FlashMessages";
 import { AResourceStyled } from "./ComponentLibrary/Resources";
 import Forgot from "./Forgot";
-import { OptionTypes } from "../types/types";
+import { OptionTypes, RESOURCE_TYPES } from "../types/types";
 import ResetPassword from "./ResetPassword";
-import { stringToBoolean } from "../utils/displayUtils";
+import { getQueryKey, stringToBoolean } from "../utils/displayUtils";
 import { queryClient } from "../utils/network";
 import { QueryClientProvider } from 'react-query'
+import axios from "axios";
+import useSignOut, { SIGN_OUT_EVENT } from "../hooks/useSignOut";
 
 const SESSION_TIMEOUT = 300000; //5 mins
+
+const TicketsPanels = styled.div`
+    float: left;
+    margin: 15px 0 60px 15px;
+    width: calc(75% - 15px);
+`;
+
+const TicketsPanel = styled(AResourceStyled)`
+    float: none;
+    margin: 0;
+    width: 100%;
+    min-height: 0;
+`;
+
+const TicketsLayout = ({children}: {children: React.ReactNode}) => (
+    <TicketsPanels>
+        <TicketsPanel id="tickets-panel">{children}</TicketsPanel>
+        <div id="ticket-filter-panel"/>
+    </TicketsPanels>
+);
 
 function BaseApp ({context}) {
     const navigate = useNavigate();
@@ -40,19 +61,76 @@ function BaseApp ({context}) {
     const { state, dispatch } = context;
     const { user, flashMsg } = state;
     const idleTimer = useRef();
-
-
-    const createSource = () => {
-        let myHeaders = {};
-        if (user) {
-            myHeaders['X-User-Email'] = user.email;
-            myHeaders['X-User-Token'] = user.authentication_token;
-        }
-        return new EventSource("/api/v1/watch", myHeaders);
-    };
+    const signOut = useSignOut();
+    const [restoringSession, setRestoringSession] = useState(!sessionStorage.getItem("authentication_token"));
 
     useEffect(() => {
-        if (!user) {
+        let cancelled = false;
+        if (!sessionStorage.getItem("authentication_token")) {
+            axios.get("/api/v1/session", {
+                headers: { Accept: "application/json" },
+                validateStatus: status => status === 200 || status === 401,
+            }).then(response => {
+                if (!cancelled && response.status === 200) {
+                    dispatch({action_fn: UserStore.setUser, user: response.data});
+                }
+            }).catch(error => {
+                console.error("Session restoration failed", error);
+                if (!cancelled) {
+                    dispatch({action_fn: ResourceStore.setFlashMsg,
+                        flashMsg: "Unable to restore your session. Please sign in again."});
+                }
+            }).then(() => {
+                if (!cancelled) setRestoringSession(false);
+            });
+        }
+        const onStorage = (event: StorageEvent) => {
+            if (event.key === SIGN_OUT_EVENT) {
+                queryClient.clear();
+                dispatch({action_fn: UserStore.setUser, user: null});
+            }
+        };
+        window.addEventListener("storage", onStorage);
+        return () => {
+            cancelled = true;
+            window.removeEventListener("storage", onStorage);
+        };
+    }, [dispatch]);
+
+    useEffect(() => {
+        if (!user?.id) return;
+
+        const source = new EventSource("/api/v1/watch");
+        const refresh = (queryKey: string) => {
+            queryClient.invalidateQueries(queryKey, { exact: true }).catch(console.error);
+        };
+        const refreshAll = () => {
+            [RESOURCE_TYPES.TICKET, RESOURCE_TYPES.USER, RESOURCE_TYPES.CONTACT].forEach(resource => {
+                refresh(`${resource}s`);
+                refresh(getQueryKey(resource));
+            });
+            refresh("options");
+        };
+
+        source.addEventListener("ready", refreshAll);
+        for (const resource of [RESOURCE_TYPES.TICKET, RESOURCE_TYPES.USER, RESOURCE_TYPES.CONTACT]) {
+            source.addEventListener(resource, () => {
+                refresh(`${resource}s`);
+                refresh(getQueryKey(resource));
+                if (resource !== RESOURCE_TYPES.TICKET) refresh("options");
+            });
+        }
+        source.onerror = () => {
+            if (source.readyState === EventSource.CLOSED) {
+                console.error("Live updates disconnected. Reload the page after signing in again.");
+            }
+        };
+
+        return () => source.close();
+    }, [user?.id]);
+
+    useEffect(() => {
+        if (!user && !restoringSession) {
             if (sessionStorage.getItem("authentication_token")) {
                 const theUser = {
                     email: sessionStorage.getItem("email"),
@@ -74,7 +152,7 @@ function BaseApp ({context}) {
                 dispatch({action_fn: ResourceStore.setFlashMsg, flashMsg: null});
             }, TIMEOUT);
         }
-    }, [ResourceStore, user, flashMsg, dispatch, TIMEOUT]);
+    }, [ResourceStore, user, flashMsg, dispatch, TIMEOUT, restoringSession]);
 
     const _onActionOrActive = () => {
         setIsTimeout(false);
@@ -82,7 +160,7 @@ function BaseApp ({context}) {
 
     const _onIdle = () => {
         if (isTimeout && user) {
-            dispatch({action_fn: UserStore.setUser, user: null});
+            void signOut();
         } else {
             if (idleTimer.current != null) {
                 // @ts-ignore
@@ -95,8 +173,10 @@ function BaseApp ({context}) {
     const Dash = (user != null)
         ? Dashboard : Login;
 
-    const AppWrapper = (user == null) ? React.Fragment : AResourceStyled;
+    const AppWrapper = (user == null) ? React.Fragment
+        : location.pathname.replace(/\/$/, "") === "/tickets" ? TicketsLayout : AResourceStyled;
 
+    if (restoringSession) return <p role="status">Restoring session...</p>;
 
     return (<AppStyled>
         <IdleTimer  // @ts-ignore
@@ -108,7 +188,6 @@ function BaseApp ({context}) {
             debounce={250}
             timeout={SESSION_TIMEOUT} />
         <QueryClientProvider client={queryClient}>
-            <SSEProvider source={() => createSource()}>
                 <ContentStyled>
                     <Header/>
                     <AppWrapper>
@@ -141,7 +220,6 @@ function BaseApp ({context}) {
                         <TicketControls loggedIn={user != null}/>
                     </RightColumnStyled>
                 </ContentStyled>
-            </SSEProvider>
         </QueryClientProvider>
     </AppStyled>);
 }

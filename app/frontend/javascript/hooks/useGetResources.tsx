@@ -5,8 +5,6 @@ import { getResourcePageInfo } from "../utils/displayUtils";
 import { TicketContext } from "../application";
 import usePrevious from "./usePrevious";
 import ResourceStore from "../actions/resourceStore";
-import { useSSE } from "react-hooks-sse";
-import { queryClient } from "../utils/network";
 
 const useGetResources = (resourceType) => {
     const { state, dispatch } = useContext(TicketContext);
@@ -18,30 +16,7 @@ const useGetResources = (resourceType) => {
     const prevLetterSelected = usePrevious(letterSelected);
     const prevPerPage = usePrevious(perPage);
     const ticketMule = new TicketmuleNetwork(state.user);
-    const last = useSSE(`${resourceType}`, {
-        id: null,
-        updated_at: null
-    });
-    const prevLast = usePrevious(last);
     const prevData = useRef(null);
-    //Update query cache if something is updated from SSE
-    if (last && last.id && (!prevLast || (prevLast && JSON.stringify(last) !== JSON.stringify(prevLast)))) {
-        queryClient.setQueryData(`${resourceType}s`, (resources) => {
-            let newResources;
-            if (typeof resources === 'object' && 'data' in resources) {
-                //@ts-ignore
-                newResources = resources?.data?.map((resource) => {
-                    if (resource.id === last.id) {
-                        return last;
-                    } else {
-                        return resource;
-                    }
-                })
-            }
-            //@ts-ignore
-            return  { data: newResources, pagy: resources?.pagy };
-        });
-    }
 
     const { data, isLoading, refetch } = useQuery(`${resourceType}s`, () =>
         ticketMule.fetchResources(currentPage, perPage, letterSelected, resourceType, searchString), { refetchOnMount: true,

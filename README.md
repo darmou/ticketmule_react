@@ -88,6 +88,25 @@ Because of the need to run in a Docker container to run development locally upda
 
 ## Notes
 
+Live updates use one persistent `/api/v1/watch` Server-Sent Events connection per
+signed-in browser tab, authenticated by the Rails session cookie. The server checks
+ticket, user, and contact changes every two seconds and sends change notifications
+and heartbeat comments without closing the stream. Lists are refetched using their
+current filters. The browser reconnects after network interruptions and closes the
+connection on sign-out. Proxies must allow streaming without response buffering;
+each open stream occupies a Puma request thread, so size the thread pool for the
+expected number of concurrent tabs plus normal requests.
+New tabs restore the signed-in user from the Rails session cookie. Signing out
+clears the server session, rotates the API token, and signs out other open tabs.
+
+On the Tickets page, **Custom Filter...** opens a matching-width panel directly
+below Tickets, with horizontally arranged fields that wrap on smaller screens.
+Selecting a preset filter closes the custom filter panel.
+Filter by title, group, contact, status, priority, time type, owner, and creation dates. Submitted criteria
+are combined, and From/To dates include the entire selected days. Applying a filter
+starts at page one. **Clear Form** resets the fields; submit again to remove the
+custom criteria.
+
 By default, users can create their own accounts by navigating to /users/new. If this is not desired and you only want admins to create user accounts, a small change to +config+/+routes+.+rb+ is required. The users resource will need the exception added for the new action. See the comments for the users resource map for details.
 
 When you add an alert to a ticket, you will only receive an email alert when the ticket's attributes change. You will not receive an email alert when a comment or attachment is added.
@@ -101,4 +120,3 @@ TicketMule is released under the MIT License. See the LICENSE file for details.
 ## Credits
 
 Fugue icons copyright (c) 2010 by [Yusuke Kamiyamane](http://p.yusukekamiyamane.com/)
-

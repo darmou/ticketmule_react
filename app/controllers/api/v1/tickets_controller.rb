@@ -4,32 +4,27 @@ class Api::V1::TicketsController < ApplicationController
 
   # GET /tickets
   def index
-    title = nil
     if params[:search]
-      if !search_params[:title].blank?
-        title = Ticket.arel_table[:title]
-        query = search_params[:title]
-        params[:search].delete(:title)
-      end
-      if !search_params[:created_at_gte].blank?
-        start_date = DateTime.parse(params[:search][:created_at_gte])
-        start_date = start_date.midnight.gmtime
-        params[:search][:created_at] = start_date..Float::INFINITY
-        params[:search].delete(:created_at_gte)
-      end
-      if !search_params[:created_at_lt].blank?
-        end_date = DateTime.parse(search_params[:created_at_lt])
-        end_date = end_date.next.midnight.gmtime
-        search_params[:created_at] = -Float::INFINITY..end_date
-        params[:search].delete(:created_at_lt)
-      end
-      if title then
-        tickets = (search_params.empty?) ? Ticket.where(title.matches("%#{query}%")) :
-                    Ticket.where(search_params).where(title.matches("%#{query}%"))
-      else
-        tickets = Ticket.where(search_params)
+      filters = search_params.compact_blank
+      title = filters.delete(:title)
+      from = filters.delete(:created_at_gte)
+      to = filters.delete(:created_at_lt)
+
+      begin
+        start_date = Date.iso8601(from) if from
+        end_date = Date.iso8601(to) if to
+      rescue Date::Error
+        return json_response({ message: 'Filter dates must be valid dates in YYYY-MM-DD format.' }, :unprocessable_entity)
       end
 
+      if start_date && end_date && start_date > end_date
+        return json_response({ message: 'To date must be on or after From date.' }, :unprocessable_entity)
+      end
+
+      tickets = Ticket.where(filters)
+      tickets = tickets.where(Ticket.arel_table[:title].matches("%#{title}%")) if title
+      tickets = tickets.where('tickets.created_at >= ?', start_date.in_time_zone) if start_date
+      tickets = tickets.where('tickets.created_at < ?', end_date.next_day.in_time_zone) if end_date
     else
       tickets = Ticket.all_relevant_tickets
     end
@@ -87,7 +82,10 @@ class Api::V1::TicketsController < ApplicationController
   private
 
   def search_params
-    params[:search].empty? ? {} : params.require(:search).permit!.to_h.symbolize_keys
+    params.fetch(:search, ActionController::Parameters.new).permit(
+      :title, :group_id, :contact_id, :status_id, :priority_id, :time_type_id,
+      :owned_by, :created_at_gte, :created_at_lt
+    ).to_h.symbolize_keys
   end
 
   def json_obj(resource, type)

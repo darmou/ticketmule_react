@@ -16,7 +16,9 @@ const Tickets =  () => {
     const { state, dispatch } = useContext(TicketContext);
     const { ticketPageInfo  } = state;
     const { perPage, searchString } = ticketPageInfo;
-    const filteredTickets = (tickets) ? (searchString.includes("search[status_id]=2")) ? tickets : tickets.filter(ticket => ticket?.status?.name && ticket.status.name !== "Closed") : null;
+    const filteredTickets = tickets && !searchString
+        ? tickets.filter(ticket => ticket?.status?.name && ticket.status.name !== "Closed")
+        : tickets;
 
     const updatePageLength = (event, pageLen) => {
         event.preventDefault();
@@ -41,4 +43,3 @@ const Tickets =  () => {
 };
 
 export default Tickets;
-

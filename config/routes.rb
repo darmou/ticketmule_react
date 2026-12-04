@@ -9,6 +9,9 @@ Rails.application.routes.draw do
       devise_for :users, controllers: {
           sessions: 'api/v1/sessions',
       }
+      devise_scope :api_v1_user do
+        get 'session', to: 'sessions#show'
+      end
       resources :options, only: [:index] do
         member do
           post :toggle_enable
