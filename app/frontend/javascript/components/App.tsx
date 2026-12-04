@@ -157,7 +157,7 @@ const ContentStyled = styled.div`
 `;
 
 const RightColumnStyled = styled.div`
-    padding: 15px 15px 15px 0;
+    padding: 15px;
     float: right;
     width: 25%;
     box-sizing: border-box;
