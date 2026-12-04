@@ -138,11 +138,19 @@ const TicketControls = ({loggedIn} : Props) => {
         }
     );
 
+    const isContactsPath = location?.pathname.startsWith('/contacts');
+    const isDashboardPath = location?.pathname === '/';
+    const isTicketsPath = location?.pathname.startsWith('/tickets');
     const isUsersPath = location?.pathname.startsWith('/users');
     const buttons = (location != null && !location.pathname.includes('/admin')) ?
-        (<Fragment><PrimaryButton click={e => newResource(e, navigate, 'tickets')} text="New Ticket"/>
-            <PrimaryButton click={e => newResource(e, navigate, isUsersPath ? 'users' : 'contacts')}
-                           text={isUsersPath ? 'New User' : 'New Contact'}/></Fragment>) : null;
+        (<Fragment>{!isContactsPath && !isUsersPath &&
+                <PrimaryButton click={e => newResource(e, navigate, 'tickets')} text="New Ticket"/>}
+            {!isTicketsPath &&
+                <PrimaryButton click={e => newResource(e, navigate, isUsersPath ? 'users' : 'contacts')}
+                               text={isUsersPath ? 'New User' : 'New Contact'}/>}
+            {isDashboardPath &&
+                <PrimaryButton click={e => newResource(e, navigate, 'users')} text="New User"/>}
+        </Fragment>) : null;
 
     const onSubmit = (values) => {
         setCurrentTicketId(values.jumpId);
