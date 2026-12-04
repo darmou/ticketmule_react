@@ -1,43 +1,34 @@
 source 'https://rubygems.org'
 git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 
-ruby '3.1.0'
-
-
+ruby '3.4.13'
 
 # Bundle edge Rails instead: gem 'rails', github: 'rails/rails'
-#gem "rails", "~> 7.0.7"
-gem 'rails', '~> 7.1.0'
+gem 'rails', '~> 8.1.0'
 
 # Use sqlite3 as the database for Active Record
-gem 'sqlite3', '~> 1.4'
+gem 'sqlite3', '~> 2.1'
 gem 'pg', '~> 1.2'
 gem "activerecord-session_store"
-#gem 'simple_token_authentication'
 # Use Puma as the app server
-gem 'puma', '~> 5.6'
-# Use SCSS for stylesheets
-gem 'sass-rails', '>= 6'
-gem "sprockets-rails"
-gem "jsbundling-rails"
-
-gem 'simple_token_authentication', '~> 1.0'
+gem 'puma', '>= 5.6'
+gem "propshaft"
 
 gem 'devise'
 # See https://github.com/rails/execjs#readme for more supported runtimes
 # gem 'mini_racer', platforms: :ruby
 
-# Turbolinks makes navigating your web application faster. Read more: https://github.com/turbolinks/turbolinks
-gem 'turbolinks', '~> 5'
 # Build JSON APIs with ease. Read more: https://github.com/rails/jbuilder
 gem 'acts_as_reportable'
 gem 'api-pagination'
-gem 'pagy', '~> 3.8'
+gem 'pagy', '~> 43.0'
 gem 'jbuilder', '~> 2.7'
 gem 'rack-cors'
 gem 'ruport'
+# Required by ruport on Ruby 3.4+, where csv is no longer a default gem
+gem 'csv'
 gem 'prawn'
-gem 'prawn-rails', '~> 1.4.2'
+gem 'prawn-rails', '~> 1.6'
 gem 'jsonapi-serializer'
 
 # Hotwire's SPA-like page accelerator [https://turbo.hotwired.dev]
@@ -48,8 +39,6 @@ gem "stimulus-rails"
 
 # Vite.js integration in Ruby web apps [https://vite-ruby.netlify.app/]
 gem "vite_rails"
-
-#gem 'protected_attributes'
 
 gem 'file_validators', '~> 2.3.0'
 
@@ -85,12 +74,10 @@ group :test do
   # Adds support for Capybara system testing and selenium driver
   gem 'capybara', '>= 2.15', '< 4.0'
   gem 'selenium-webdriver'
-  # Easy installation and use of web drivers to run system tests with browsers
   gem 'database_cleaner'
-  gem 'factory_bot_rails', '~> 4.0'
+  gem 'factory_bot_rails', '~> 6.5'
   gem 'faker'
-  gem 'shoulda-matchers', '~> 3.1'
-  gem 'webdrivers'
+  gem 'shoulda-matchers', '~> 8.0'
 end
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem

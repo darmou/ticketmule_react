@@ -1,0 +1,11 @@
+.git
+node_modules
+tmp
+log
+public/assets
+public/vite
+public/vite-dev
+public/vite-test
+*.log
+docker-compose.yml
+Dockerfile

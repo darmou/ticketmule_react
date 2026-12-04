@@ -13,7 +13,7 @@ const useAddUser = (isAdminForm = false) => {
     const navigate = useNavigate();
     const { state, dispatch } = useContext(TicketContext);
 
-    const {mutate:addTheUser} = useMutation(
+    const {mutate:addTheUser} = useMutation<User, unknown, string>(
         ticketMule.addUser.bind(this, state),
 
         {

@@ -14,9 +14,13 @@ development:
   encoding: unicode
   database: ticketmule_db
   pool: 5
-  host: db
-  username: ticketmule
-  password: z!Yh2Kw7^mJ
+  # Defaults target the docker-compose db published on the host (5434), so a
+  # locally-running rails server works without the /etc/hosts "db" hack.
+  # Inside the web container, compose sets DB_HOST=db / DB_PORT=5432 instead.
+  host: <%= ENV.fetch("DB_HOST", "localhost") %>
+  port: <%= ENV.fetch("DB_PORT", 5434) %>
+  username: <%= ENV.fetch("DB_USER", "ticketmule") %>
+  password: <%= ENV.fetch("DB_PASSWORD", "z!Yh2Kw7^mJ") %>
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".

@@ -2,7 +2,8 @@
   "name": "ticketmulereact",
   "private": true,
   "scripts": {
-    "build": "esbuild app/javascript/application.tsx --bundle --sourcemap --inject:./process-polyfill.js --loader:.png=dataurl --loader:.gif=dataurl --loader:.jpg=dataurl --outdir=app/assets/builds"
+    "build": "vite build",
+    "dev": "vite dev"
   },
   "dependencies": {
     "@babel/core": "^7.16.7",
@@ -25,16 +26,11 @@
     "@babel/preset-env": "^7.16.8",
     "@babel/preset-react": "^7.16.7",
     "@babel/preset-typescript": "^7.16.7",
-    "@esbuild-plugins/node-globals-polyfill": "^0.1.1",
-    "@esbuild-plugins/node-modules-polyfill": "^0.1.4",
     "@hotwired/stimulus": "^3.2.2",
     "@hotwired/turbo-rails": "^8.0.5",
-    "@rails/activestorage": "^7.0.2-2",
-    "@rails/ujs": "^7.0.1",
     "@types/react": "^17.0.38",
     "@types/react-dom": "^17.0.11",
     "@welldone-software/why-did-you-render": "^6.2.3",
-    "activestorage": "rails/activestorage",
     "autoprefixer": "^10.4.2",
     "axios": "^1.8.2",
     "babel-eslint": "^10.0.3",
@@ -54,7 +50,6 @@
     "history": "^5.2.0",
     "hosted-git-info": "^4.1.0",
     "https-browserify": "^1.0.0",
-    "idempotent-babel-polyfill": "^7.4.4",
     "immer": "^9.0.12",
     "interweave": "^12.9.0",
     "isomorphic-fetch": "^3.0.0",
@@ -114,12 +109,11 @@
   ],
   "devDependencies": {
     "@webpack-cli/serve": "^1.6.1",
-    "esbuild": "^0.25.0",
     "postcss-preset-env": "^10.0.0",
-    "vite": "^5.4.12",
+    "vite": "^5.3.6",
     "vite-plugin-full-reload": "^1.2.0",
-    "vite-plugin-ruby": "^5.0.0",
-    "vite-plugin-stimulus-hmr": "^3.0.0",
-    "yarn-add-no-save": "^1.0.3"
-  }
+    "vite-plugin-ruby": "^5.2.5",
+    "vite-plugin-stimulus-hmr": "^3.0.0"
+  },
+  "packageManager": "pnpm@11.13.1"
 }

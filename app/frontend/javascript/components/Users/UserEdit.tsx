@@ -18,7 +18,7 @@ const UserEdit = () => {
     const navigate = useNavigate();
 
     const ticketMule = useTicketmule();
-    const { mutate: editTheUser} = useMutation(
+    const { mutate: editTheUser} = useMutation<User, unknown, string>(
         ticketMule.updateResource.bind(this, state, RESOURCE_TYPES.USER, parseInt(slug)),
         {
             onSuccess: async (theUser: User) => {

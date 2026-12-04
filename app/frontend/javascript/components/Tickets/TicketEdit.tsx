@@ -2,7 +2,7 @@ import React from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import useGetResource from "../../hooks/useGetResource";
 import TicketForm from "./TicketForm";
-import { UseMutateFunction, useMutation } from "react-query";
+import { useMutation } from "react-query";
 import useTicketmule from "../../hooks/useTicketMule";
 import ResourceStore from "../../actions/resourceStore";
 import { Context, RESOURCE_TYPES, Ticket } from "../../types/types";
@@ -28,7 +28,7 @@ const TicketEdit = ({context} : Props) => {
     const ticket = useGetResource(parseInt(slug), RESOURCE_TYPES.TICKET);
 
     const ticketMule = useTicketmule();
-    const {mutate: editTheTicket} = useMutation(
+    const {mutate: editTheTicket} = useMutation<TicketData, unknown, string>(
         ticketMule.updateResource.bind(this, state, RESOURCE_TYPES.TICKET, parseInt(slug)),
         {
             onSuccess: async (ticketData: TicketData) => {
@@ -45,7 +45,7 @@ const TicketEdit = ({context} : Props) => {
 
     return (<>
         <h2>Editing ticket #{slug}</h2>
-        <TicketForm user={user} formAction={editTheTicket as unknown as UseMutateFunction<Ticket, unknown, string, unknown>} slug={slug} ticket={ticket}/>
+        <TicketForm user={user} formAction={editTheTicket} slug={slug} ticket={ticket}/>
 
     </>);
 };

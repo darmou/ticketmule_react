@@ -10,13 +10,13 @@ class Api::V1::UsersController < ApplicationController
     else
       users = User.all
     end
-    @pagy, @users = pagy(users)
+    @pagy, @users = pagy(:offset, users)
     contact_records_with_associations =
         UserSerializer.new(@users, { params: { :userlist => true } }).hash_for_collection[:data].map { | user |
           user[:attributes]
         }
 
-    json_response({ data: contact_records_with_associations, pagy: pagy_metadata(@pagy) })
+    json_response({ data: contact_records_with_associations, pagy: @pagy.data_hash })
   end
 
   # POST /users

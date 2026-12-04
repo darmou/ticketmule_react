@@ -1,33 +1,31 @@
 # syntax=docker/dockerfile:1
-FROM ruby:3.1.0
+FROM ruby:3.4.13
 
-# Update
-RUN apt-get update -y
+# Node.js 24 LTS (pnpm 11 requires the node:sqlite builtin, absent before node 22+),
+# PostgreSQL client + dev headers
+# (libpq-dev is needed to compile the pg gem's native extension)
+RUN curl -sL https://deb.nodesource.com/setup_24.x | bash - \
+  && apt-get update -qq \
+  && apt-get install -y --no-install-recommends nodejs postgresql-client libpq-dev \
+  && rm -rf /var/lib/apt/lists/*
 
-RUN apt-get update -qq && apt-get install -y nodejs postgresql-client && apt-get install -y yarn
+# pnpm via corepack (version pinned by the packageManager field in package.json)
+RUN corepack enable
 
-# Add Yarn repository
-RUN curl -sL https://deb.nodesource.com/setup_12.x  | bash -
-RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add
-RUN echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
-RUN apt-get update -qq && apt-get install -y nodejs yarn
-
-#RUN curl -sS https://dl.yarnpkg.com/debian/pubkey.gpg | apt-key add -
-#RUN echo "deb https://dl.yarnpkg.com/debian/ stable main" | tee /etc/apt/sources.list.d/yarn.list
-
-
-ADD . /usr/src/app
 WORKDIR /usr/src/app
 
-COPY Gemfile /usr/src/app/Gemfile
-COPY Gemfile.lock /usr/src/app/Gemfile.lock
+# Dependency layers first so they stay cached while the app code changes
+COPY Gemfile Gemfile.lock ./
 RUN bundle install
-RUN yarn install --frozen-lockfile
-RUN npm rebuild node-sass
-RUN bundle exec rails assets:precompile
-RUN rake
 
-# COPY ../compose /myapp
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+
+# NOTE: no assets:precompile here. This image is used by docker-compose for local
+# development, where the bind mount hides anything precompiled and vite dev serves
+# the assets. Precompile at deploy time if you ever build a production image.
 
 # Add a script to be executed every time the container starts.
 COPY entrypoint.sh /usr/bin/

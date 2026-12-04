@@ -12,7 +12,7 @@
     "jsx": "react"
   },
   "include": [
-    "./app/javascript/**/*"
+    "./app/frontend/**/*"
   ],
   "exclude": [
     "**/*.spec.ts",

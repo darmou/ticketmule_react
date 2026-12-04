@@ -30,7 +30,7 @@ const Ticket = React.memo(() => {
             initialState: SLIDE_STATES.COLLAPSED, duration: SLIDE_DURATION }
     );
 
-    const {mutate: addTheComment} = useMutation(
+    const {mutate: addTheComment} = useMutation<unknown, unknown, string>(
         ticketMule.addRelatedTicketRecord.bind(this, state, "comments", slug),
         {
             onSuccess: async () => {

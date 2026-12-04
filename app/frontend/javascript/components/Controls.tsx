@@ -16,7 +16,7 @@ import BackArrowIcon from "../images/back-arrow.png";
 import TicketmuleNetwork from "../utils/ticketmuleNetworkClass";
 import { deleteAlert } from "../utils/displayUtils";
 import ResourceStore from "../actions/resourceStore";
-import { RESOURCE_TYPES, Ticket } from "../types/types";
+import { RESOURCE_TYPES, ResourceObject, Ticket } from "../types/types";
 import { TicketContext } from "../application";
 import useDeleteAlert from "../hooks/useDeleteAlert";
 import { createStandardSuccessMessage } from "./ComponentLibrary/FlashMessages";
@@ -30,7 +30,7 @@ Edit | Pdf | Add Alert | Add ResourceItem | Add Attachment | Delete | BackTicket
 interface Props {
     resourceType: RESOURCE_TYPES,
     setShowCommentForm?: () => void,
-    resource: any,
+    resource: ResourceObject,
     setShowAttachmentForm?: () => void
 }
 
@@ -42,7 +42,7 @@ const Controls = ({setShowCommentForm, resource, resourceType, setShowAttachment
     const { deleteTheAlert } = useDeleteAlert();
     const ticketMule = new TicketmuleNetwork(user);
 
-    const { mutate:toggleEnableContact } = useMutation(
+    const { mutate:toggleEnableContact } = useMutation<unknown, unknown, number>(
         ticketMule.toggleEnableContact.bind(this, state),
         {
             onSuccess: async (contact) => {

@@ -1,12 +1,12 @@
 import { doNetworkRequest, getPlural } from "./network";
-import { SEND_METHOD, State } from "../types/types";
+import { SEND_METHOD, State, User } from "../types/types";
 
 class TicketmuleNetwork {
     // eslint-disable-next-line
     private readonly prefix: string;
-    private readonly user: any;
+    private readonly user: User | null;
 
-    constructor(user) {
+    constructor(user: User | null) {
         this.prefix = '/api/v1';
         this.user = user;
     }

@@ -1,6 +1,6 @@
 class ApplicationController < ActionController::Base
   include Rails::Pagination
-  include Pagy::Backend
+  include Pagy::Method
   include Response
   include ExceptionHandler
   before_action :require_login

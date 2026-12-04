@@ -20,7 +20,7 @@ Also once finished will include, Jest and rspec for unit testing and Cypress tes
 * Export ticket in PDF format
 * No complicated permission system...only admins can perform negative actions
 * In-line admin controls to delete comments, attachments, and tickets
-* Ruby on Rails 7.0, ReactJS 17.0.2
+* Ruby on Rails 8.1, ReactJS 17
 
 
 ## Included Gems
@@ -66,9 +66,9 @@ Test drive initialize with seed data, and load 150 contacts, 500 tickets, and 4 
 
 ## Running In Development
 
-Running webpack in a separate terminal:
+Running the vite dev server in a separate terminal:
 
-```$ yarn dev```
+```$ pnpm dev```
 
 To run main Rails server:
 
@@ -78,7 +78,7 @@ To run docker containers:
 
 ```$ docker compose up```
 
-If this is the first time you have run the containers you will need to find the rails container (`docker ps`). Then, once you have the Docker container id, `docker exec -it <container-id> /bin/bash`.  You can finally run the db migrations (`rake db:migrate`) and `rake db: seed`.  Once the containers are running they can be accessed via `http://localhost:3000`.
+The web container runs `rake db:migrate` automatically on boot. If this is the first time you have run the containers you will also want the seed data: find the rails container (`docker ps`), then `docker exec -it <container-id> /bin/bash`, and run `rake db:seed` (plus `rake db:populate` for fake tickets/contacts). Once the containers are running they can be accessed via `http://localhost:3000`.
 
 Because of the need to run in a Docker container to run development locally update your local hostfile to point db to localhost:
 

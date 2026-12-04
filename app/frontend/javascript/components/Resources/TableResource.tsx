@@ -1,6 +1,7 @@
 import { useTable } from "react-table";
 import { TableListingStyled } from "../ComponentLibrary/TableStyles";
 import React from "react";
+import { TableResourceRow } from "../../types/types";
 
 
 export const dateFormat = (strDate: string | null) => {
@@ -17,7 +18,7 @@ export const dateFormat = (strDate: string | null) => {
 };
 
 interface Props {
-    data: any
+    data: TableResourceRow[]
 }
 
 const TableResource = ({data} : Props) => {

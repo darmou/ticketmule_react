@@ -9,7 +9,7 @@ import { TicketContext } from "../application";
 
 interface Props {
     toggleForm: () => void,
-    addTheComment: (formData?: any | undefined) => void,
+    addTheComment: (formData?: string) => void,
     id?: number
 }
 

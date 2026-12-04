@@ -1,6 +1,6 @@
 import React from "react";
 import TicketForm from "./TicketForm";
-import { UseMutateFunction, useMutation } from "react-query";
+import { useMutation } from "react-query";
 import useTicketmule from "../../hooks/useTicketMule";
 import ResourceStore from "../../actions/resourceStore";
 import { useNavigate } from "react-router-dom";
@@ -17,7 +17,7 @@ const TicketNew = ({context} : Props) => {
     const navigate = useNavigate();
     const ticketMule = useTicketmule();
 
-    const {mutate: addTheTicket} = useMutation(
+    const {mutate: addTheTicket} = useMutation<Ticket, unknown, string>(
         ticketMule.addResource.bind(this, state, 'tickets'),
         {
             onSuccess: async (ticket: Ticket) => {
@@ -36,7 +36,7 @@ const TicketNew = ({context} : Props) => {
 
     return (<>
         <h2>New ticket</h2>
-        <TicketForm formAction={addTheTicket as unknown as UseMutateFunction<Ticket, unknown, string, unknown>} user={user} ticket={null}/>
+        <TicketForm formAction={addTheTicket} user={user} ticket={null}/>
     </>);
 };
 

@@ -5,7 +5,6 @@ import SecondaryButton from "../ComponentLibrary/SecondaryButton";
 import { useForm } from "react-hook-form";
 import useGetOptions from "../../hooks/useGetOptions";
 import { Ticket, User } from "../../types/types";
-import { UseMutateFunction } from "react-query";
 
 const Row = styled.div`
   float: left;
@@ -55,7 +54,7 @@ const StyledForm = styled.form`
 interface Props {
     ticket: Ticket,
     user: User,
-    formAction?: UseMutateFunction<Ticket, unknown, string, unknown>,
+    formAction?: (data: string) => void,
     slug?: string
 }
 

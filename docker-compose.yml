@@ -1,39 +1,55 @@
-version: "3.9"
 services:
-  esbuild:
+  vite:
     build: .
-    command: yarn add-no-save esbuild-linux-arm64 ; yarn build --watch
+    command: bash -c "pnpm install --frozen-lockfile && bin/vite dev"
     volumes:
       - .:/usr/src/app
+      # Keep the container's linux node_modules: the bind mount would otherwise
+      # expose the host's macOS binaries (wrong platform) inside the container.
+      - /usr/src/app/node_modules
     ports:
-      - '3035:3035'
+      - '3036:3036'
     environment:
       NODE_ENV: development
       RAILS_ENV: development
-      ESBUILD_DEV_SERVER_HOST: 0.0.0.0
+      VITE_RUBY_HOST: 0.0.0.0
+
   web:
     build: .
-    command: bash -c "rm -f tmp/pids/server.pid && bundle exec rails db:migrate && bundle exec rake db:seed && bundle exec rails s -p 3000 -b '0.0.0.0'"
+    command: bash -c "bundle exec rails db:migrate && bundle exec rails server -p 3000 -b 0.0.0.0"
     ports:
       - "3000:3000"
     environment:
       RAILS_ENV: development
       RACK_ENV: development
-      POSTGRES_USER: ticketmule
-      POSTGRES_PASSWORD: z!Yh2Kw7^mJ
-      POSTGRES_DB: ticketmule_db
+      # The dev-server proxy in web forwards /vite-dev/* to the vite container
+      VITE_RUBY_HOST: vite
+      # Inside the compose network the db is reached by service name on 5432
+      DB_HOST: db
+      DB_PORT: "5432"
     volumes:
       - .:/usr/src/app
     depends_on:
-      - db
-      - esbuild
+      db:
+        condition: service_healthy
+      vite:
+        condition: service_started
+
   db:
-    image: postgres
+    image: postgres:15
     volumes:
       - ./tmp/db:/var/lib/postgresql/data
+    # Only the compose network needs db access; the host port is purely for
+    # local tooling. Loopback-only (the dev password is weak) and configurable,
+    # since 5432 is often taken on machines running multiple projects.
     ports:
-      - 5432:5432
+      - "127.0.0.1:${DB_HOST_PORT:-5434}:5432"
     environment:
       POSTGRES_PASSWORD: z!Yh2Kw7^mJ
       POSTGRES_USER: ticketmule
       POSTGRES_DB: ticketmule_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ticketmule -d ticketmule_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10

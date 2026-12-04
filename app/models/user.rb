@@ -1,5 +1,14 @@
 class User < ApplicationRecord
-  acts_as_token_authenticatable
+  # Rails-native token authentication, replacing the unmaintained
+  # simple_token_authentication gem. The API clients authenticate with
+  # X-User-Email / X-User-Token headers matched against this token.
+  has_secure_token :authentication_token
+
+  # The old gem refilled a blanked token on every save, so signing out
+  # (which nils the token) effectively rotates it rather than leaving the
+  # user tokenless. Preserve that behavior.
+  before_save :ensure_authentication_token
+
   # Include default devise modules. Others available are:
   # :confirmable, :lockable, :timeoutable and :omniauthable
   devise :database_authenticatable, :registerable,
@@ -63,6 +72,12 @@ class User < ApplicationRecord
 
   def enabled?
     disabled_at.blank?
+  end
+
+  def ensure_authentication_token
+    if authentication_token.blank?
+      self.authentication_token = self.class.generate_unique_secure_token
+    end
   end
 
   # def locked?

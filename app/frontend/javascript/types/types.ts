@@ -1,5 +1,5 @@
 import { AxiosResponse } from "axios";
-import { Dispatch } from "react";
+import { Dispatch, ReactNode } from "react";
 import AttachmentList from "../components/AttachmentList";
 
 export enum TICKET_STATUS_TYPES  {
@@ -24,8 +24,17 @@ export type Result = {
     response: AxiosResponse
 }
 
+// Actions dispatched through function-reducer: a store function plus its
+// payload keys, e.g. { action_fn: ResourceStore.setFlashMsg, flashMsg: "..." }
+export type StoreActionFunction = (props: { state: State } & Record<string, unknown>) => State;
+
+export type Action = {
+    action_fn: StoreActionFunction,
+    [key: string]: unknown
+}
+
 export type Context = {
-    dispatch: Dispatch<any>,
+    dispatch: Dispatch<Action>,
     state: State
 }
 
@@ -42,6 +51,8 @@ export type Comment = {
 export type Contact = {
     id?: number,
     first_name?: string,
+    is_enabled?: boolean,
+    disabled_at?: string | null,
     last_name?: string,
     full_name?: string,
     email?: string,
@@ -65,8 +76,17 @@ export type Attachment = {
     updated_at?: string
 }
 
+export type Alert = {
+    id?: number,
+    user_id?: number,
+    ticket_id?: number,
+    created_at?: string,
+    updated_at?: string
+}
+
 export type Ticket = {
     id?: number,
+    alert?: Alert | null,
     title: string,
     details: string,
     contact?: Contact,
@@ -87,6 +107,9 @@ export type User = {
     id?: number,
     username?: string,
     first_name?: string,
+    admin?: boolean,
+    full_name?: string,
+    authentication_token?: string | null,
     last_sign_in_at?: string | null,
     last_sign_in_ip?: string | null,
     last_name?: string,
@@ -123,6 +146,45 @@ export enum TICKET_TYPES  {
     CLOSED= 'closed'
 };
 
+export type Options = {
+    groups?: OptionType[],
+    statuses?: OptionType[],
+    priorities?: OptionType[],
+    time_types?: OptionType[],
+    contacts?: Contact[],
+    owners?: User[]
+}
+
+// react-table column definitions as used across the resource tables
+export type TableColumn = {
+    Header: string,
+    accessor: string
+}
+
+// Table rows keyed by column accessor; values are renderable cell content
+export type TableRowData = {
+    [accessor: string]: ReactNode
+}
+
+// Rows passed to TableResource (label/value pairs across two columns)
+export type TableResourceRow = {
+    heading1?: ReactNode,
+    data1?: ReactNode,
+    heading2?: ReactNode,
+    data2?: ReactNode
+}
+
+// Controls receives whichever resource the page is displaying. The
+// intersection extras are optional association/flag fields the various
+// serializers may carry, so they are simply absent on other resources.
+export type ResourceObject = (Ticket | Contact | User) & {
+    alert?: Alert | null,
+    is_enabled?: boolean,
+    first_name?: string,
+    last_name?: string,
+    full_name?: string
+}
+
 export type State = {
     tickets: null | Ticket[],
     flashMsg: null | string,
@@ -135,6 +197,6 @@ export type State = {
     aUser: null | User,
     users: null | User[],
     user: null | User,
-    options: null | any,
+    options: null | Options,
     isLoggingOut: null | boolean
 }

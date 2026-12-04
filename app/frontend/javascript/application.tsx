@@ -16,7 +16,6 @@ import PropTypes from "prop-types";
 import { render } from "react-dom";
 import App from "./components/App";
 import { BrowserRouter } from "react-router-dom";
-import "idempotent-babel-polyfill";
 import { CookiesProvider } from "react-cookie";
 import functionReducer, { logReducer } from "function-reducer";
 

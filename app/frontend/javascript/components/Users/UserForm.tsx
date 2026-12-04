@@ -188,7 +188,7 @@ const UserStyledLabel = styled(StyledLabel)`;
 interface Props {
     isAdminForm?: boolean,
     aUser: User,
-    formAction?: any,
+    formAction?: (data: string) => void,
     slug?: string
 }
 

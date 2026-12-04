@@ -10,13 +10,13 @@ class Api::V1::ContactsController < ApplicationController
     else
       contacts = Contact.all
     end
-    @pagy, @contacts = pagy(contacts)
+    @pagy, @contacts = pagy(:offset, contacts)
     contact_records_with_associations =
         ContactSerializer.new(@contacts).hash_for_collection[:data].map { | contact |
           contact[:attributes]
         }
 
-    json_response({ data: contact_records_with_associations, pagy: pagy_metadata(@pagy) })
+    json_response({ data: contact_records_with_associations, pagy: @pagy.data_hash })
   end
 
   # POST /contacts

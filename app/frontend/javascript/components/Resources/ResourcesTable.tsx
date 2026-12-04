@@ -8,11 +8,11 @@ import {
 } from "../ComponentLibrary/TableStyles";
 import Pagination from "../Pagination";
 import React from "react";
-import { RESOURCE_TYPES } from "../../types/types";
+import { RESOURCE_TYPES, TableColumn, TableRowData } from "../../types/types";
 
 interface Props {
-    columns: any,
-    data: any,
+    columns: TableColumn[],
+    data: TableRowData[],
     isPagination: boolean,
     resourceType: RESOURCE_TYPES;
 }

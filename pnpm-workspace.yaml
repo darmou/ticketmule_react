@@ -1,0 +1,6 @@
+allowBuilds:
+  core-js: false
+  esbuild: false
+ignoredBuiltDependencies:
+  - esbuild
+  - core-js
